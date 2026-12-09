@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Megaphone</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #0f0f11;
+    --surface: #1a1a1f;
+    --border: #2a2a32;
+    --fg: #f0f0f4;
+    --muted: #8888a0;
+    --accent: #7c6af7;
+    --accent-glow: rgba(124,106,247,0.3);
+    --danger: #f75a6a;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f5f8;
+      --surface: #ffffff;
+      --border: #e0e0ea;
+      --fg: #111118;
+      --muted: #6b6b82;
+      --accent: #5a48e8;
+      --accent-glow: rgba(90,72,232,0.15);
+      --danger: #e53548;
+      color-scheme: light;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-block: 2rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 2.5rem 2rem;
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+  }
+  .app-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .vis-wrap {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ring-canvas {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+  }
+  .mic-btn {
+    position: relative;
+    z-index: 1;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+  .mic-btn:hover { transform: scale(1.05); }
+  .mic-btn:active { transform: scale(0.97); }
+  .mic-btn:focus-visible { box-shadow: 0 0 0 3px var(--accent-glow); }
+  .mic-btn.active {
+    background: var(--danger);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 24px rgba(247,90,106,0.3); }
+    50%       { box-shadow: 0 0 44px rgba(247,90,106,0.55); }
+  }
+  .mic-icon, .stop-icon { pointer-events: none; }
+  .stop-icon { display: none; }
+  .mic-btn.active .mic-icon { display: none; }
+  .mic-btn.active .stop-icon { display: block; }
+  .status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    text-align: center;
+  }
+  .status-line {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--fg);
+    min-height: 1.4em;
+  }
+  .status-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    min-height: 1.2em;
+  }
+  .vol-wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .vol-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .vol-bar-bg {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .vol-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 0.05s linear;
+  }
+  .settings {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .settings-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .error-box {
+    display: none;
+    width: 100%;
+    background: rgba(247,90,106,0.1);
+    border: 1px solid rgba(247,90,106,0.3);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    font-size: 0.82rem;
+    color: var(--danger);
+    text-align: center;
+  }
+  .error-box.show { display: block; }
+</style>
+</head>
+<body>
+<div class="card">
+  <span class="app-label">Megaphone</span>
+
+  <div class="vis-wrap">
+    <canvas class="ring-canvas" id="ringCanvas" width="160" height="160"></canvas>
+    <button class="mic-btn" id="micBtn" aria-label="Start microphone">
+      <svg class="mic-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="2" width="6" height="12" rx="3"/>
+        <path d="M5 10a7 7 0 0 0 14 0"/>
+        <line x1="12" y1="17" x2="12" y2="21"/>
+        <line x1="8" y1="21" x2="16" y2="21"/>
+      </svg>
+      <svg class="stop-icon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="4" y="4" width="16" height="16" rx="3"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="status">
+    <div class="status-line" id="statusLine">Tap to start</div>
+    <div class="status-sub" id="statusSub">Your mic → your speaker</div>
+  </div>
+
+  <div class="vol-wrap" id="volWrap" style="opacity:0.4">
+    <div class="vol-label">
+      <span>Input level</span>
+      <span id="volPct">0%</span>
+    </div>
+    <div class="vol-bar-bg">
+      <div class="vol-bar-fill" id="volFill"></div>
+    </div>
+  </div>
+
+  <div class="settings">
+    <div class="settings-label">
+      <span>Buffer size</span>
+      <span id="bufLabel">small</span>
+    </div>
+    <input type="range" id="bufSlider" min="0" max="2" step="1" value="0" aria-label="Buffer size">
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+</div>
+
+<script>
+  const micBtn = document.getElementById('micBtn');
+  const statusLine = document.getElementById('statusLine');
+  const statusSub = document.getElementById('statusSub');
+  const volFill = document.getElementById('volFill');
+  const volPct = document.getElementById('volPct');
+  const volWrap = document.getElementById('volWrap');
+  const errorBox = document.getElementById('errorBox');
+  const bufSlider = document.getElementById('bufSlider');
+  const bufLabel = document.getElementById('bufLabel');
+  const ringCanvas = document.getElementById('ringCanvas');
+  const ctx = ringCanvas.getContext('2d');
+
+  const BUF_SIZES = [256, 1024, 4096];
+  const BUF_NAMES = ['small', 'medium', 'large'];
+
+  let audioCtx = null, stream = null, source = null;
+  let processor = null, analyser = null;
+  let active = false, animId = null, volSmoothed = 0;
+
+  bufSlider.addEventListener('input', () => {
+    bufLabel.textContent = BUF_NAMES[+bufSlider.value];
+    if (active) restart();
+  });
+
+  micBtn.addEventListener('click', async () => {
+    active ? stop() : await start();
+  });
+
+  async function start() {
+    hideError();
+    statusLine.textContent = 'Requesting mic…';
+    statusSub.textContent = '';
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        video: false
+      });
+    } catch (e) {
+      if (e.name === 'NotAllowedError') {
+        showError('Mic access denied. Tap the address bar → site settings → allow microphone.');
+      } else if (e.name === 'NotFoundError') {
+        showError('No microphone found.');
+      } else {
+        showError('Could not access mic: ' + e.message);
+      }
+      statusLine.textContent = 'Tap to start';
+      statusSub.textContent = 'Your mic → your speaker';
+      return;
+    }
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+    source = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.6;
+
+    const bufSize = BUF_SIZES[+bufSlider.value];
+    processor = audioCtx.createScriptProcessor(bufSize, 1, 1);
+    processor.onaudioprocess = e => {
+      e.outputBuffer.getChannelData(0).set(e.inputBuffer.getChannelData(0));
+    };
+    window._mgProcessor = processor; // prevent GC
+
+    source.connect(analyser);
+    source.connect(processor);
+    processor.connect(audioCtx.destination);
+
+    active = true;
+    micBtn.classList.add('active');
+    micBtn.setAttribute('aria-label', 'Stop microphone');
+    statusLine.textContent = 'Live';
+    statusSub.textContent = 'Mic is on — audio playing';
+    volWrap.style.opacity = '1';
+    drawRing();
+  }
+
+  function stop() {
+    active = false;
+    processor?.disconnect(); processor = null;
+    source?.disconnect(); source = null;
+    analyser?.disconnect(); analyser = null;
+    stream?.getTracks().forEach(t => t.stop()); stream = null;
+    audioCtx?.close(); audioCtx = null;
+    cancelAnimationFrame(animId); animId = null;
+
+    micBtn.classList.remove('active');
+    micBtn.setAttribute('aria-label', 'Start microphone');
+    statusLine.textContent = 'Tap to start';
+    statusSub.textContent = 'Your mic → your speaker';
+    volWrap.style.opacity = '0.4';
+    setVol(0);
+    ctx.clearRect(0, 0, 160, 160);
+  }
+
+  async function restart() { stop(); await start(); }
+
+  function drawRing() {
+    if (!active || !analyser) return;
+    animId = requestAnimationFrame(drawRing);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(data);
+
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) sum += (data[i] / 255) ** 2;
+    const rms = Math.sqrt(sum / data.length);
+    volSmoothed = volSmoothed * 0.75 + rms * 0.25;
+    setVol(Math.min(100, Math.round(volSmoothed * 300)));
+
+    const cx = 80, cy = 80, baseR = 68, n = 48;
+    ctx.clearRect(0, 0, 160, 160);
+    for (let i = 0; i < n; i++) {
+      const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const val = data[Math.floor(i * data.length / n)] / 255;
+      const len = 4 + val * 20;
+      ctx.strokeStyle = `rgba(247,90,106,${0.25 + val * 0.75})`;
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(angle) * baseR, cy + Math.sin(angle) * baseR);
+      ctx.lineTo(cx + Math.cos(angle) * (baseR + len), cy + Math.sin(angle) * (baseR + len));
+      ctx.stroke();
+    }
+  }
+
+  function setVol(pct) {
+    volFill.style.width = pct + '%';
+    volFill.style.background = pct > 70 ? 'var(--danger)' : pct > 40 ? '#f7a05a' : 'var(--accent)';
+    volPct.textContent = pct + '%';
+  }
+
+  function showError(msg) { errorBox.textContent = msg; errorBox.classList.add('show'); }
+  function hideError() { errorBox.classList.remove('show'); }
+
+  bufLabel.textContent = BUF_NAMES[+bufSlider.value];
+</script>
+</body>
+</html>
